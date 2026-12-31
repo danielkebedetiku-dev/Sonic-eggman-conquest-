@@ -1,0 +1,45 @@
+name: Build Sonic 3 & Knuckles ROM Hack
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-rom:
+    name: Assemble ROM
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Lua 5.3 and build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.3 build-essential p7zip-full
+
+      - name: Build ROM using skdisasm Lua script
+        run: |
+          # skdisasm använder Lua 5.3 för att bygga på Linux/Mac
+          # Byt ut buildS3Complete.lua mot buildS3.lua eller buildSK.lua vid behov
+          lua5.3 buildS3Complete.lua
+
+      - name: Verify output ROM exists
+        run: |
+          # Kontrollera att .bin-filen skapades och inte är tom
+          ls -lh *.bin
+          if [ ! -s s3built.bin ] && [ ! -s skbuilt.bin ] && [ ! -s s3kbuilt.bin ]; then
+            echo "Bygget misslyckades: Ingen ROM-fil hittades."
+            exit 1
+          fi
+
+      - name: Upload compiled ROM as Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonic3k-romhack-${{ github.sha }}
+          path: |
+            *.bin
+          retention-days: 14
